@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ChevronDown, ChevronUp, CircleHelp, FileText, Image, X,
+  BookOpen, CheckCircle2, ChevronDown, ChevronUp, CircleHelp, Clock3,
+  FileText, Image, LayoutDashboard, ListChecks, PanelLeft, Target, TrendingUp, X,
 } from 'lucide-react';
 import RichTextEditor from './components/RichTextEditor';
 
 type EvidenceTab = 'texto' | 'imagen' | 'pdf';
 type Theme = 'paper' | 'glassmorphism' | 'classic';
+type ViewMode = 'classic' | 'enhanced';
+type ActivityKind = 'activity' | 'resource';
+type ContentFilter = 'all' | ActivityKind;
 
 const themeOptions: { value: Theme; label: string; description: string }[] = [
   { value: 'paper', label: 'Paper', description: 'Pizarrón y notas' },
@@ -15,6 +19,7 @@ const themeOptions: { value: Theme; label: string; description: string }[] = [
 
 const activities = [
   {
+    kind: 'activity' as ActivityKind,
     number: 1,
     title: 'Mapa de ideas y propósito',
     score: '8',
@@ -42,6 +47,7 @@ const activities = [
     ),
   },
   {
+    kind: 'activity' as ActivityKind,
     number: 2,
     title: 'Abstracción de un problema cotidiano',
     score: '9',
@@ -51,6 +57,7 @@ const activities = [
     instructions: <><h2>Abstracción</h2><p>Identifica un problema de tu entorno y descríbelo utilizando conceptos de programación.</p><h3>Entregable:</h3><ul><li>Descripción del problema.</li><li>Modelo abstracto de la solución.</li></ul></>,
   },
   {
+    kind: 'activity' as ActivityKind,
     number: 3,
     title: 'Modelo de datos de ejemplo',
     score: '7',
@@ -60,6 +67,7 @@ const activities = [
     instructions: <><h1>Introducción al Modelado de Bases de Datos</h1><p>Aprenderás los conceptos básicos del modelado de bases de datos y los aplicarás en una hoja de cálculo.</p><hr /><h3>Teoría</h3><p>Este tipo de bases de datos se llama <strong>relacional</strong> porque se basa en relacionar entidades.</p><ul><li><strong>Entidad</strong>: objeto o concepto que queremos representar.</li><li><strong>Clave primaria</strong>: identificador único de cada registro.</li><li><strong>Clave foránea</strong>: campo que conecta una tabla con otra.</li></ul></>,
   },
   {
+    kind: 'activity' as ActivityKind,
     number: 4,
     title: 'Algoritmo para una situación cotidiana',
     score: '',
@@ -67,6 +75,29 @@ const activities = [
     evaluated: false,
     evidence: '',
     instructions: <><p>Diseña un algoritmo para resolver un problema cotidiano y representa su flujo.</p></>,
+  },
+];
+
+const resources = [
+  {
+    number: 5,
+    kind: 'resource' as ActivityKind,
+    title: 'Guía rápida de pensamiento computacional',
+    score: '',
+    maxScore: '',
+    evaluated: false,
+    evidence: '',
+    instructions: <><h2>Material de consulta</h2><p>Revisa esta guía para reforzar los conceptos de pensamiento computacional vistos en clase.</p></>,
+  },
+  {
+    number: 6,
+    kind: 'resource' as ActivityKind,
+    title: 'Lectura: diseño de soluciones',
+    score: '',
+    maxScore: '',
+    evaluated: false,
+    evidence: '',
+    instructions: <><h2>Lectura recomendada</h2><p>Un recurso de apoyo para diseñar soluciones claras, iterativas y fáciles de comunicar.</p></>,
   },
 ];
 
@@ -106,6 +137,19 @@ function ThemePicker({ theme, onChange }: { theme: Theme; onChange: (theme: Them
           {option.value === theme && <span className="theme-option-check">✓</span>}
         </button>)}
       </div>}
+    </div>
+  );
+}
+
+function ViewModeToggle({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewMode) => void }) {
+  return (
+    <div className="view-mode-toggle" role="radiogroup" aria-label="Versión de la interfaz">
+      <button type="button" className={mode === 'classic' ? 'view-mode-option view-mode-option--active' : 'view-mode-option'} onClick={() => onChange('classic')} aria-pressed={mode === 'classic'}>
+        Clásica
+      </button>
+      <button type="button" className={mode === 'enhanced' ? 'view-mode-option view-mode-option--active' : 'view-mode-option'} onClick={() => onChange('enhanced')} aria-pressed={mode === 'enhanced'}>
+        UX mejorada
+      </button>
     </div>
   );
 }
@@ -160,13 +204,15 @@ function EvidenceForm() {
   );
 }
 
-function Activity({ activity }: { activity: typeof activities[number] }) {
+type ActivityData = typeof activities[number] | typeof resources[number];
+
+function Activity({ activity, enhanced = false }: { activity: ActivityData; enhanced?: boolean }) {
   const [open, setOpen] = useState(activity.number === 1);
   return (
-    <section className="activity">
+    <section className={`activity ${enhanced ? `activity--enhanced activity--${activity.kind}` : ''}`}>
       <button className="activity-header" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="activity-title"><span className="activity-number">{activity.number}</span>{activity.title}</span>
-        <span className={activity.evaluated ? 'score score--good' : 'score score--pending'}>{activity.evaluated ? <>👾 <big>{activity.score}</big><small>/{activity.maxScore}</small></> : <>— <small>/{activity.maxScore}</small></>}{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
+        <span className="activity-title"><span className="activity-number">{activity.kind === 'resource' ? <BookOpen size={15} /> : activity.number}</span><span>{activity.title}<small className="activity-kind-label">{activity.kind === 'resource' ? 'Recurso' : 'Actividad'}</small></span></span>
+        <span className={activity.evaluated ? 'score score--good' : 'score score--pending'}>{activity.kind === 'resource' ? <span className="resource-label">Consulta</span> : activity.evaluated ? <>👾 <big>{activity.score}</big><small>/{activity.maxScore}</small></> : <>— <small>/{activity.maxScore}</small></>}{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
       </button>
       <div className={`activity-content ${open ? 'activity-content--open' : ''}`} aria-hidden={!open}>
         {activity.evaluated && <p className="evaluation">2026-08-14 11:32: Evaluado con {activity.score}/{activity.maxScore} puntos por Docente de ejemplo.</p>}
@@ -174,22 +220,87 @@ function Activity({ activity }: { activity: typeof activities[number] }) {
           <summary>Instrucciones</summary>
           <div className="markdown-body">{activity.instructions}</div>
         </details>
-        {activity.evidence && <details className="sub-details" open><summary>Evidencias (1)</summary><div className="evidence"><time>2026-08-19 10:14:00</time><pre>{activity.evidence}</pre></div></details>}
-        <EvidenceForm />
+        {activity.kind === 'activity' && activity.evidence && <details className="sub-details" open><summary>Evidencias (1)</summary><div className="evidence"><time>2026-08-19 10:14:00</time><pre>{activity.evidence}</pre></div></details>}
+        {activity.kind === 'activity' && <EvidenceForm />}
       </div>
     </section>
   );
 }
 
+function EnhancedSidebar({
+  theme, onThemeChange, mode, onModeChange, filter, onFilterChange,
+}: {
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
+  mode: ViewMode;
+  onModeChange: (mode: ViewMode) => void;
+  filter: ContentFilter;
+  onFilterChange: (filter: ContentFilter) => void;
+}) {
+  const filters: { value: ContentFilter; label: string; icon: typeof LayoutDashboard }[] = [
+    { value: 'all', label: 'Todo', icon: LayoutDashboard },
+    { value: 'activity', label: 'Actividades', icon: ListChecks },
+    { value: 'resource', label: 'Recursos', icon: BookOpen },
+  ];
+
+  return (
+    <aside className="enhanced-sidebar" aria-label="Resumen de la materia">
+      <div className="sidebar-brand">
+        <PanelLeft size={18} />
+        <div><strong>Materia de ejemplo</strong><small><Clock3 size={13} /> Vespertino, de 3 a 5</small></div>
+      </div>
+      <nav className="sidebar-nav">
+        {filters.map(({ value, label, icon: Icon }) => (
+          <button key={value} type="button" className={filter === value ? 'sidebar-nav-item sidebar-nav-item--active' : 'sidebar-nav-item'} onClick={() => onFilterChange(value)} aria-pressed={filter === value}>
+            <Icon size={17} />{label}
+          </button>
+        ))}
+      </nav>
+      <div className="sidebar-controls">
+        <ViewModeToggle mode={mode} onChange={onModeChange} />
+        <ThemePicker theme={theme} onChange={onThemeChange} />
+      </div>
+      <div className="sidebar-metrics">
+        <p className="sidebar-section-label">Resumen del curso</p>
+        <div className="sidebar-stat"><CheckCircle2 size={16} /><span>Entregadas</span><strong>7</strong></div>
+        <div className="sidebar-stat"><ListChecks size={16} /><span>Evaluadas</span><strong>5</strong></div>
+        <div className="sidebar-stat"><TrendingUp size={16} /><span>Pronóstico</span><strong>26</strong></div>
+        <div className="sidebar-stat"><Target size={16} /><span>Acumulada</span><strong>22</strong></div>
+        <div className="progress-copy"><span>Progreso</span><strong>75%</strong></div>
+        <div className="progress-track"><span style={{ width: '75%' }} /></div>
+        <small className="progress-note">3 de 4 actividades</small>
+      </div>
+    </aside>
+  );
+}
+
+function EnhancedView({ theme, onThemeChange, mode, onModeChange }: { theme: Theme; onThemeChange: (theme: Theme) => void; mode: ViewMode; onModeChange: (mode: ViewMode) => void }) {
+  const [filter, setFilter] = useState<ContentFilter>('all');
+  const visibleItems = [...activities, ...resources].filter((item) => filter === 'all' || item.kind === filter);
+
+  return (
+    <>
+      <EnhancedSidebar theme={theme} onThemeChange={onThemeChange} mode={mode} onModeChange={onModeChange} filter={filter} onFilterChange={setFilter} />
+      <main className="main-content enhanced-main" id="actividades">
+        <div className="enhanced-intro"><div><p className="eyebrow">PANEL DE ACTIVIDADES</p><h2>{filter === 'all' ? 'Tu aprendizaje, de un vistazo' : filter === 'activity' ? 'Actividades' : 'Recursos'}</h2></div><span className="activity-count"><ListChecks size={16} /> {activities.length} actividades · {resources.length} recursos</span></div>
+        <div className="activities">{visibleItems.map((activity) => <Activity key={activity.number} activity={activity} enhanced />)}</div>
+      </main>
+    </>
+  );
+}
+
 function App() {
   const [theme, setTheme] = useState<Theme>('classic');
+  const [mode, setMode] = useState<ViewMode>('classic');
   return (
-    <div className={`aula-page theme-${theme}`}>
-      <header className="site-header"><div className="header-inner"><h1>Actividades</h1><div className="header-actions"><ThemePicker theme={theme} onChange={setTheme} /><button className="header-button" aria-label="Cerrar"><X size={24} /></button></div></div></header>
-      <main className="main-content">
-        <section className="course-summary"><h2>Materia de ejemplo <small>(Grupo vespertino)</small></h2><div className="summary-stats"><div><p>Actividades entregadas: <strong>7</strong></p><p>Pronóstico de calificación: <strong>26</strong> <CircleHelp size={14} aria-label="El pronóstico se calcula sumando las actividades que entregaste pero no se han calificado." /></p></div><div><p>Actividades evaluadas: <strong>5</strong></p><p>Calificación acumulada: <b>22</b></p></div></div></section>
-        <div className="activities">{activities.map((activity) => <Activity key={activity.number} activity={activity} />)}</div>
-      </main>
+    <div className={`aula-page theme-${theme} view-${mode}`}>
+      {mode === 'enhanced' ? <EnhancedView theme={theme} onThemeChange={setTheme} mode={mode} onModeChange={setMode} /> : <>
+        <header className="site-header"><div className="header-inner"><h1>Actividades</h1><div className="header-actions"><ViewModeToggle mode={mode} onChange={setMode} /><ThemePicker theme={theme} onChange={setTheme} /><button className="header-button" aria-label="Cerrar"><X size={24} /></button></div></div></header>
+        <main className="main-content">
+          <section className="course-summary"><h2>Materia de ejemplo <small>(Grupo vespertino)</small></h2><div className="summary-stats"><div><p>Actividades entregadas: <strong>7</strong></p><p>Pronóstico de calificación: <strong>26</strong> <CircleHelp size={14} aria-label="El pronóstico se calcula sumando las actividades que entregaste pero no se han calificado." /></p></div><div><p>Actividades evaluadas: <strong>5</strong></p><p>Calificación acumulada: <b>22</b></p></div></div></section>
+          <div className="activities">{activities.map((activity) => <Activity key={activity.number} activity={activity} />)}</div>
+        </main>
+      </>}
     </div>
   );
 }
