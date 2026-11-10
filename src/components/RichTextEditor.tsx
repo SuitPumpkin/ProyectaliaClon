@@ -307,6 +307,7 @@ function RichTextEditor({ onSave }: { onSave: (markdown: string) => void }) {
         <button type="button" onClick={() => document.execCommand('redo')} aria-label="Rehacer"><Redo2 size={16} /></button>
       </div>
       <div className="rich-editor-wrap">
+      //al final no existia el tag rich text editor profe, se usa con "contenteditable", recordaba mal pq en .net si existe la RichTextBox
         <div
           ref={editorRef}
           className="rich-editor-content"
