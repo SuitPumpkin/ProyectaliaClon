@@ -61,10 +61,12 @@ function htmlToMarkdown(html: string): string {
     const aligned = (body: string) => alignment && allowedAlignments.has(alignment)
       ? `<div align="${alignment}">\n${body}\n</div>\n\n`
       : `${body}\n\n`;
-    if (tag === 'h1') return aligned(`# ${content.trim()}`);
-    if (tag === 'h2') return aligned(`## ${content.trim()}`);
-    if (tag === 'h3') return aligned(`### ${content.trim()}`);
-    if (tag === 'h4') return aligned(`#### ${content.trim()}`);
+    if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4') {
+      const heading = content.trim();
+      if (!heading) return '';
+      const prefix = '#'.repeat(Number(tag[1]));
+      return aligned(`${prefix} ${heading}`);
+    }
     if (tag === 'p' || tag === 'div') {
       const body = content.trim();
       return aligned(body);
@@ -245,6 +247,20 @@ function RichTextEditor({ onSave }: { onSave: (markdown: string) => void }) {
     }
     if (action.command === 'insertToggle' || action.command === 'insertChecklist') {
       insertSpecialBlock(action.command);
+    } else if (action.command === 'formatBlock' && editorRef.current && !editorRef.current.textContent?.trim()) {
+      const editor = editorRef.current;
+      const block = document.createElement(action.value ?? 'p');
+      block.append(document.createElement('br'));
+      editor.replaceChildren(block);
+      editor.focus();
+      const blockRange = document.createRange();
+      blockRange.selectNodeContents(block);
+      blockRange.collapse(false);
+      const currentSelection = window.getSelection();
+      currentSelection?.removeAllRanges();
+      currentSelection?.addRange(blockRange);
+      updateMarkdown();
+      setSlashQuery(null);
     } else {
       execute(action.command, action.value);
     }
@@ -307,7 +323,6 @@ function RichTextEditor({ onSave }: { onSave: (markdown: string) => void }) {
         <button type="button" onClick={() => document.execCommand('redo')} aria-label="Rehacer"><Redo2 size={16} /></button>
       </div>
       <div className="rich-editor-wrap">
-      //al final no existia el tag rich text editor profe, se usa con "contenteditable", recordaba mal pq en .net si existe la RichTextBox
         <div
           ref={editorRef}
           className="rich-editor-content"
@@ -315,7 +330,7 @@ function RichTextEditor({ onSave }: { onSave: (markdown: string) => void }) {
           role="textbox"
           aria-multiline="true"
           data-placeholder="Escribe tu respuesta... Usa / para insertar un bloque"
-          onInput={() => { updateMarkdown(); updateSlashQuery(); }}
+          onInput={() => { setValidationError(''); updateMarkdown(); updateSlashQuery(); }}
           onKeyDown={handleKeyDown}
           suppressContentEditableWarning
         />
